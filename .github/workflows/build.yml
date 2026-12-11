@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,7 +19,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build
         run: chmod +x gradlew && ./gradlew assembleRelease --stacktrace
+      - name: Rename APK
+        run: cp app/build/outputs/apk/release/*.apk TruyenRuNgu.apk
       - uses: actions/upload-artifact@v4
         with:
           name: TruyenRuNgu-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: TruyenRuNgu.apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest TruyenRuNgu.apk --title "Truyện Ru Ngủ (bản mới nhất)" --notes "Bản build từ commit ${GITHUB_SHA::7}"
